@@ -1,141 +1,569 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gold Trading Analyzer</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XAU/USD $100 Micro Indicator & Risk Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182032;
+      --border: #253047;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #f5b942;
+      --buy: #16c784;
+      --sell: #ea3943;
+      --ema20: #38bdf8;
+      --ema50: #c084fc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      padding: 18px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      color: var(--accent);
+      letter-spacing: 0.3px;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .signal-badge {
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 16px;
+    }
+
+    @media (max-width: 920px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+
+    button, select, input {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.15s ease;
+    }
+
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #111;
+      border-color: var(--accent);
+    }
+
+    canvas {
+      width: 100%;
+      display: block;
+      background: #0d131f;
+      border-radius: 8px;
+      border: 1px solid #1d273b;
+    }
+
+    #priceCanvas { height: 360px; margin-bottom: 10px; }
+    #stochCanvas { height: 140px; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    .side-stack {
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .field input { width: 100%; }
+
+    .stat-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 8px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(255,255,255,0.06);
+    }
+
+    .stat-row:last-child { border-bottom: none; }
+    .highlight { color: var(--accent); font-weight: 700; }
+    .text-buy { color: var(--buy); font-weight: 700; }
+    .text-sell { color: var(--sell); font-weight: 700; }
+
+    .note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+  </style>
 </head>
 <body>
-<header>
-  <div class="logo">🥇 Gold Trading Analyzer</div>
-  <nav>
-    <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
-    <button class="nav-btn" data-tab="calculator">Risk Calculator</button>
-    <button class="nav-btn" data-tab="systems">แชร์ระบบ</button>
-  </nav>
-</header>
+  <div class="container">
+    <header>
+      <div>
+        <h1>XAU/USD $100 Micro Indicator & Risk Guard</h1>
+        <p>EMA 20/50 Trend Filter + Stochastic (14,3,3) + คำนวณ Lot สำหรับทุนเริ่มต้น $100</p>
+      </div>
+      <div id="signalBadge" class="signal-badge">WAIT / SIDEWAYS</div>
+    </header>
 
-<main>
-  <!-- ============ DASHBOARD ============ -->
-  <section id="dashboard" class="tab active">
-    <h2>📊 สถิติการเทรด</h2>
-    <div class="stats-grid">
-      <div class="stat-card">
-        <span>Total Trades</span>
-        <strong id="totalTrades">0</strong>
+    <div class="grid-main">
+      <div class="card">
+        <div class="controls-bar">
+          <button id="toggleSimBtn" class="primary">หยุดจำลองราคา</button>
+          <button id="stepBtn">+1 แท่งราคา</button>
+          <button id="resetBtn">รีเซ็ตกราฟ</button>
+          <label style="font-size:0.82rem;color:var(--muted);">
+            ความเร็ว:
+            <select id="speedSelect">
+              <option value="1200">ช้า (1.2s)</option>
+              <option value="600" selected>ปกติ (0.6s)</option>
+              <option value="250">เร็ว (0.25s)</option>
+            </select>
+          </label>
+        </div>
+
+        <canvas id="priceCanvas"></canvas>
+        <canvas id="stochCanvas"></canvas>
+
+        <div class="legend">
+          <span><i class="dot" style="background:#38bdf8"></i>EMA 20 (เร็ว)</span>
+          <span><i class="dot" style="background:#c084fc"></i>EMA 50 (เทรนด์หลัก)</span>
+          <span><i class="dot" style="background:#16c784"></i>สัญญาณ BUY</span>
+          <span><i class="dot" style="background:#ea3943"></i>สัญญาณ SELL</span>
+          <span><i class="dot" style="background:#f5b942"></i>Stochastic %K</span>
+        </div>
       </div>
-      <div class="stat-card">
-        <span>Win Rate</span>
-        <strong id="winRate">0%</strong>
-      </div>
-      <div class="stat-card">
-        <span>Profit Factor</span>
-        <strong id="profitFactor">0</strong>
-      </div>
-      <div class="stat-card">
-        <span>Net Profit</span>
-        <strong id="netProfit">$0</strong>
-      </div>
-      <div class="stat-card">
-        <span>Avg Win</span>
-        <strong id="avgWin">$0</strong>
-      </div>
-      <div class="stat-card">
-        <span>Avg Loss</span>
-        <strong id="avgLoss">$0</strong>
-      </div>
-      <div class="stat-card">
-        <span>Max Drawdown</span>
-        <strong id="maxDD">$0</strong>
-      </div>
-      <div class="stat-card">
-        <span>Expectancy</span>
-        <strong id="expectancy">$0</strong>
+
+      <div class="side-stack">
+        <div class="card">
+          <h3 style="font-size:1rem;margin-bottom:10px;color:var(--accent);">ตัวคำนวณความเสี่ยงทุน $100</h3>
+
+          <div class="field">
+            <label><span>ทุนพอร์ต (USD)</span><span id="eqVal">$100</span></label>
+            <input type="number" id="equityInput" value="100" min="20" step="10" />
+          </div>
+
+          <div class="field">
+            <label><span>ความเสี่ยงต่อไม้ (%)</span><span id="riskVal">2.0%</span></label>
+            <input type="number" id="riskInput" value="2" min="0.5" max="10" step="0.5" />
+          </div>
+
+          <div class="field">
+            <label><span>ระยะ Stop Loss (จุด / Points)</span><span id="slVal">250 จุด ($2.50)</span></label>
+            <input type="number" id="slPointsInput" value="250" min="50" max="2000" step="50" />
+          </div>
+
+          <div class="stat-box">
+            <div class="stat-row">
+              <span>ขาดทุนสูงสุดต่อไม้:</span>
+              <span id="maxLossOut" class="text-sell">$2.00</span>
+            </div>
+            <div class="stat-row">
+              <span>Lot ที่แนะนำ (XAU/USD):</span>
+              <span id="lotOut" class="highlight">0.01 Lot</span>
+            </div>
+            <div class="stat-row">
+              <span>ราคาทองปัจจุบัน:</span>
+              <span id="lastPriceOut">-</span>
+            </div>
+            <div class="stat-row">
+              <span>Stochastic %K / %D:</span>
+              <span id="stochOut">-</span>
+            </div>
+          </div>
+
+          <p class="note">
+            * อิงค่าประมาณ 1.00 Lot ทองคำเคลื่อนไหว ~$1.00 ต่อ 100 จุด (0.10 USD) หรือ ~$100 ต่อ $1.00 (1000 จุด) สำหรับบัญชี Standard/Cent ให้ปรับตามสเปคโบรกเกอร์จริงอีกครั้ง
+          </p>
+        </div>
       </div>
     </div>
+  </div>
 
-    <h2>➕ เพิ่มเทรดใหม่</h2>
-    <form id="tradeForm" class="trade-form">
-      <input type="date" id="date" required>
-      <select id="direction">
-        <option value="BUY">BUY</option>
-        <option value="SELL">SELL</option>
-      </select>
-      <input type="number" id="entry" placeholder="Entry Price" step="0.01" required>
-      <input type="number" id="exit" placeholder="Exit Price" step="0.01" required>
-      <input type="number" id="lot" placeholder="Lot Size" step="0.01" value="0.01" required>
-      <input type="number" id="sl" placeholder="Stop Loss (pips)" step="1" required>
-      <input type="number" id="tp" placeholder="Take Profit (pips)" step="1" required>
-      <button type="submit">บันทึก</button>
-    </form>
+  <script>
+    const priceCanvas = document.getElementById("priceCanvas");
+    const stochCanvas = document.getElementById("stochCanvas");
+    const pCtx = priceCanvas.getContext("2d");
+    const sCtx = stochCanvas.getContext("2d");
 
-    <h2>📋 ประวัติการเทรด</h2>
-    <div class="table-wrap">
-      <table id="tradeTable">
-        <thead>
-          <tr>
-            <th>วันที่</th><th>ทิศทาง</th><th>Entry</th><th>Exit</th>
-            <th>Lot</th><th>P/L ($)</th><th>R:R</th><th></th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <button id="clearAll" class="danger">🗑️ ล้างข้อมูลทั้งหมด</button>
-  </section>
+    let candles = [];
+    let running = true;
+    let timer = null;
 
-  <!-- ============ CALCULATOR ============ -->
-  <section id="calculator" class="tab">
-    <h2>🧮 คำนวณความเสี่ยง Gold</h2>
-    <div class="calc-wrap">
-      <div class="calc-form">
-        <label>Balance ($)
-          <input type="number" id="cBalance" value="1000" step="0.01">
-        </label>
-        <label>ความเสี่ยงต่อไม้ (%)
-          <input type="number" id="cRisk" value="1" step="0.1">
-        </label>
-        <label>Stop Loss (pips)
-          <input type="number" id="cSL" value="100" step="1">
-        </label>
-        <label>Lot Size (oz) — 1 lot = 100 oz
-          <input type="number" id="cLot" value="0.01" step="0.01">
-        </label>
-        <label>Entry Price
-          <input type="number" id="cEntry" value="2000" step="0.01">
-        </label>
-        <label>Take Profit (pips)
-          <input type="number" id="cTP" value="200" step="1">
-        </label>
-        <button id="calcBtn">คำนวณ</button>
-      </div>
+    function createInitialCandles(count = 90) {
+      const list = [];
+      let price = 2650.0;
+      for (let i = 0; i < count; i++) {
+        const wave = Math.sin(i / 11) * 1.4 + (Math.random() - 0.48) * 3.8;
+        const open = price;
+        const close = Math.max(2500, open + wave);
+        const high = Math.max(open, close) + Math.random() * 2.2;
+        const low = Math.min(open, close) - Math.random() * 2.2;
+        list.push({ open, high, low, close });
+        price = close;
+      }
+      return list;
+    }
 
-      <div class="calc-result" id="calcResult">
-        <h3>ผลลัพธ์</h3>
-        <p>กรอกข้อมูลและกดคำนวณ</p>
-      </div>
-    </div>
-  </section>
+    function addNextCandle() {
+      const prev = candles[candles.length - 1];
+      const idx = candles.length;
+      const trendBias = Math.sin(idx / 14) * 1.1;
+      const shock = (Math.random() - 0.485) * 4.5;
+      const open = prev.close;
+      const close = Math.max(2450, open + trendBias + shock);
+      const high = Math.max(open, close) + Math.random() * 2.6;
+      const low = Math.min(open, close) - Math.random() * 2.6;
+      candles.push({ open, high, low, close });
+      if (candles.length > 110) candles.shift();
+      renderAll();
+    }
 
-  <!-- ============ SYSTEMS ============ -->
-  <section id="systems" class="tab">
-    <h2>🌐 แชร์ระบบเทรด Gold</h2>
-    <form id="systemForm" class="system-form">
-      <input type="text" id="sysName" placeholder="ชื่อระบบ" required>
-      <input type="text" id="sysAuthor" placeholder="ผู้เขียน" required>
-      <select id="sysTF">
-        <option>M5</option><option>M15</option><option selected>H1</option>
-        <option>H4</option><option>D1</option>
-      </select>
-      <textarea id="sysDesc" placeholder="คำอธิบายระบบ, กฎการเข้า-ออก, indicator ที่ใช้" rows="4" required></textarea>
-      <button type="submit">แชร์ระบบ</button>
-    </form>
+    function calcEMA(values, period) {
+      const k = 2 / (period + 1);
+      const ema = [];
+      let prev = values[0];
+      for (let i = 0; i < values.length; i++) {
+        prev = i === 0 ? values[0] : values[i] * k + prev * (1 - k);
+        ema.push(prev);
+      }
+      return ema;
+    }
 
-    <div id="systemList" class="system-list"></div>
-  </section>
-</main>
+    function calcStochastic(data, kPeriod = 14, dPeriod = 3) {
+      const kArr = [];
+      for (let i = 0; i < data.length; i++) {
+        if (i < kPeriod - 1) {
+          kArr.push(50);
+          continue;
+        }
+        const slice = data.slice(i - kPeriod + 1, i + 1);
+        const highest = Math.max(...slice.map(c => c.high));
+        const lowest = Math.min(...slice.map(c => c.low));
+        const range = highest - lowest || 0.0001;
+        const kVal = ((data[i].close - lowest) / range) * 100;
+        kArr.push(kVal);
+      }
+      const dArr = calcEMA(kArr, dPeriod);
+      return { kArr, dArr };
+    }
 
-<script src="app.js"></script>
+    function resizeCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      return { width: canvas.width, height: canvas.height, dpr };
+    }
+
+    function renderAll() {
+      const closes = candles.map(c => c.close);
+      const ema20 = calcEMA(closes, 20);
+      const ema50 = calcEMA(closes, 50);
+      const { kArr, dArr } = calcStochastic(candles, 14, 3);
+
+      // หาสัญญาณแท่งล่าสุด
+      const lastIdx = candles.length - 1;
+      const lastClose = closes[lastIdx];
+      const lastEma20 = ema20[lastIdx];
+      const lastEma50 = ema50[lastIdx];
+      const lastK = kArr[lastIdx];
+      const lastD = dArr[lastIdx];
+
+      const badge = document.getElementById("signalBadge");
+      if (lastEma20 > lastEma50 && lastK < 25 && lastK > lastD) {
+        badge.textContent = "SIGNAL: BUY (Uptrend Pullback)";
+        badge.style.color = "#16c784";
+        badge.style.borderColor = "#16c784";
+      } else if (lastEma20 < lastEma50 && lastK > 75 && lastK < lastD) {
+        badge.textContent = "SIGNAL: SELL (Downtrend Pullback)";
+        badge.style.color = "#ea3943";
+        badge.style.borderColor = "#ea3943";
+      } else {
+        badge.textContent = lastEma20 > lastEma50 ? "WAIT / BULLISH BIAS" : "WAIT / BEARISH BIAS";
+        badge.style.color = "#f5b942";
+        badge.style.borderColor = "#253047";
+      }
+
+      document.getElementById("lastPriceOut").textContent = lastClose.toFixed(2);
+      document.getElementById("stochOut").textContent = `${lastK.toFixed(1)} / ${lastD.toFixed(1)}`;
+
+      updateRiskCalculator();
+
+      // วาดกราฟราคา
+      const pSize = resizeCanvas(priceCanvas);
+      pCtx.clearRect(0, 0, pSize.width, pSize.height);
+
+      const minPrice = Math.min(...candles.map(c => c.low), ...ema50) - 1.5;
+      const maxPrice = Math.max(...candles.map(c => c.high), ...ema50) + 1.5;
+      const padL = 12, padR = 58, padT = 14, padB = 18;
+      const plotW = pSize.width - padL - padR;
+      const plotH = pSize.height - padT - padB;
+      const stepX = plotW / candles.length;
+
+      const toY = (val) => padT + (1 - (val - minPrice) / (maxPrice - minPrice || 1)) * plotH;
+
+      // แท่งเทียน + จุดสัญญาณ
+      candles.forEach((c, i) => {
+        const x = padL + i * stepX + stepX * 0.5;
+        const isBull = c.close >= c.open;
+        pCtx.strokeStyle = isBull ? "#16c784" : "#ea3943";
+        pCtx.fillStyle = isBull ? "#16c784" : "#ea3943";
+        pCtx.lineWidth = Math.max(1, pSize.dpr);
+
+        // ไส้เทียน
+        pCtx.beginPath();
+        pCtx.moveTo(x, toY(c.high));
+        pCtx.lineTo(x, toY(c.low));
+        pCtx.stroke();
+
+        // ตัวเทียน
+        const yOpen = toY(c.open);
+        const yClose = toY(c.close);
+        const bodyH = Math.max(2, Math.abs(yClose - yOpen));
+        const bodyW = Math.max(2.5, stepX * 0.62);
+        pCtx.fillRect(x - bodyW / 2, Math.min(yOpen, yClose), bodyW, bodyH);
+
+        // สัญญาณย้อนหลัง
+        if (i > 15) {
+          if (ema20[i] > ema50[i] && kArr[i] < 22 && kArr[i] > dArr[i]) {
+            pCtx.fillStyle = "#16c784";
+            pCtx.beginPath();
+            pCtx.arc(x, toY(c.low) + 8 * pSize.dpr, 3.5 * pSize.dpr, 0, Math.PI * 2);
+            pCtx.fill();
+          } else if (ema20[i] < ema50[i] && kArr[i] > 78 && kArr[i] < dArr[i]) {
+            pCtx.fillStyle = "#ea3943";
+            pCtx.beginPath();
+            pCtx.arc(x, toY(c.high) - 8 * pSize.dpr, 3.5 * pSize.dpr, 0, Math.PI * 2);
+            pCtx.fill();
+          }
+        }
+      });
+
+      // วาดเส้น EMA
+      const drawLine = (arr, color) => {
+        pCtx.strokeStyle = color;
+        pCtx.lineWidth = 1.8 * pSize.dpr;
+        pCtx.beginPath();
+        arr.forEach((v, i) => {
+          const x = padL + i * stepX + stepX * 0.5;
+          const y = toY(v);
+          if (i === 0) pCtx.moveTo(x, y);
+          else pCtx.lineTo(x, y);
+        });
+        pCtx.stroke();
+      };
+
+      drawLine(ema20, "#38bdf8");
+      drawLine(ema50, "#c084fc");
+
+      // แกนราคาขวา
+      pCtx.fillStyle = "#8b9bb4";
+      pCtx.font = `${11 * pSize.dpr}px sans-serif`;
+      pCtx.fillText(maxPrice.toFixed(1), pSize.width - padR + 6, padT + 10 * pSize.dpr);
+      pCtx.fillText(minPrice.toFixed(1), pSize.width - padR + 6, padT + plotH);
+
+      // วาด Stochastic
+      const sSize = resizeCanvas(stochCanvas);
+      sCtx.clearRect(0, 0, sSize.width, sSize.height);
+      const sPadL = 12, sPadR = 58, sPadT = 10, sPadB = 12;
+      const sW = sSize.width - sPadL - sPadR;
+      const sH = sSize.height - sPadT - sPadB;
+      const sStepX = sW / candles.length;
+      const toSY = (pct) => sPadT + (1 - pct / 100) * sH;
+
+      // โซน 80 และ 20
+      sCtx.strokeStyle = "rgba(139,155,180,0.28)";
+      sCtx.setLineDash([4, 4]);
+      [80, 20].forEach(lvl => {
+        sCtx.beginPath();
+        sCtx.moveTo(sPadL, toSY(lvl));
+        sCtx.lineTo(sPadL + sW, toSY(lvl));
+        sCtx.stroke();
+      });
+      sCtx.setLineDash([]);
+
+      // %K
+      sCtx.strokeStyle = "#f5b942";
+      sCtx.lineWidth = 1.6 * sSize.dpr;
+      sCtx.beginPath();
+      kArr.forEach((v, i) => {
+        const x = sPadL + i * sStepX + sStepX * 0.5;
+        const y = toSY(v);
+        if (i === 0) sCtx.moveTo(x, y);
+        else sCtx.lineTo(x, y);
+      });
+      sCtx.stroke();
+
+      // %D
+      sCtx.strokeStyle = "#94a3b8";
+      sCtx.lineWidth = 1.2 * sSize.dpr;
+      sCtx.beginPath();
+      dArr.forEach((v, i) => {
+        const x = sPadL + i * sStepX + sStepX * 0.5;
+        const y = toSY(v);
+        if (i === 0) sCtx.moveTo(x, y);
+        else sCtx.lineTo(x, y);
+      });
+      sCtx.stroke();
+
+      sCtx.fillStyle = "#8b9bb4";
+      sCtx.font = `${10 * sSize.dpr}px sans-serif`;
+      sCtx.fillText("80", sSize.width - sPadR + 6, toSY(80) + 4);
+      sCtx.fillText("20", sSize.width - sPadR + 6, toSY(20) + 4);
+    }
+
+    function updateRiskCalculator() {
+      const equity = Math.max(10, parseFloat(document.getElementById("equityInput").value) || 100);
+      const riskPct = Math.max(0.1, parseFloat(document.getElementById("riskInput").value) || 2);
+      const slPoints = Math.max(10, parseFloat(document.getElementById("slPointsInput").value) || 250);
+
+      const maxLoss = (equity * riskPct) / 100;
+      // สำหรับ XAU/USD: 1.00 Lot ≈ $1 ต่อ 100 points (0.10 USD/point)
+      const valuePerPointPerLot = 0.01;
+      const rawLot = maxLoss / (slPoints * valuePerPointPerLot);
+      const recommendedLot = Math.max(0.01, Math.floor(rawLot * 100) / 100);
+
+      document.getElementById("eqVal").textContent = `$${equity.toFixed(0)}`;
+      document.getElementById("riskVal").textContent = `${riskPct.toFixed(1)}%`;
+      document.getElementById("slVal").textContent = `${slPoints} จุด ($${maxLoss.toFixed(2)})`;
+      document.getElementById("maxLossOut").textContent = `$${maxLoss.toFixed(2)}`;
+      document.getElementById("lotOut").textContent = `${recommendedLot.toFixed(2)} Lot`;
+    }
+
+    function startTimer() {
+      stopTimer();
+      const delay = parseInt(document.getElementById("speedSelect").value, 10);
+      timer = setInterval(() => {
+        if (running) addNextCandle();
+      }, delay);
+    }
+
+    function stopTimer() {
+      if (timer) clearInterval(timer);
+    }
+
+    document.getElementById("toggleSimBtn").addEventListener("click", (e) => {
+      running = !running;
+      e.target.textContent = running ? "หยุดจำลองราคา" : "เริ่มจำลองราคา";
+    });
+
+    document.getElementById("stepBtn").addEventListener("click", () => {
+      running = false;
+      document.getElementById("toggleSimBtn").textContent = "เริ่มจำลองราคา";
+      addNextCandle();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      candles = createInitialCandles(90);
+      renderAll();
+    });
+
+    document.getElementById("speedSelect").addEventListener("change", startTimer);
+    ["equityInput", "riskInput", "slPointsInput"].forEach(id => {
+      document.getElementById(id).addEventListener("input", updateRiskCalculator);
+    });
+    window.addEventListener("resize", renderAll);
+
+    candles = createInitialCandles(90);
+    renderAll();
+    startTimer();
+  </script>
 </body>
 </html>
